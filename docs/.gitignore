@@ -1,0 +1,18 @@
+# GitHub Pages only needs the files that index.html (the API) and examples.html link to.
+# Written for `doc/build_doc.ps1 -API_ONLY`; build_doc.ps1 keeps this file when it refreshes docs/.
+
+# Example scripts: their text is already inside examples.html, nothing links to the .mx3 files
+*.mx3
+
+# Example output (only exists with -RUN_EXAMPLES): keep just the images shown on examples.html.
+# The root .gitignore ignores *.out, so re-include the folders first.
+!example*.out/
+example*.out/*
+!example*.out/*.png
+!example*.out/*.svg
+
+# Only used by the Home and Download pages, which -API_ONLY removes
+gpus.svg
+web1.png
+web2.png
+download3111.html

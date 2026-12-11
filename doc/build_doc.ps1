@@ -107,20 +107,26 @@ try {
     if ($API_ONLY) {
         # Keep only the API (as index.html) and examples pages; point links to the other pages at mumax.github.io
         Remove-Item "$BUILDDIR/index.html", "$BUILDDIR/download.html", "$BUILDDIR/header.html"
+        # Old versions of the API/download pages (api3111.html, ...) are hosted on mumax.github.io: link there, don't ship copies
+        $OLD_PAGES = (Get-ChildItem static/*.html).Name
+        Remove-Item ($OLD_PAGES | ForEach-Object { "$BUILDDIR/$_" })
         Move-Item -Force "$BUILDDIR/api.html" "$BUILDDIR/index.html"
-        foreach ($page in Get-ChildItem "$BUILDDIR/*.html") { # also the old API versions copied from static/
+        foreach ($page in Get-ChildItem "$BUILDDIR/*.html") {
             $html = [IO.File]::ReadAllText($page.FullName) # .NET reads/writes UTF-8 (no BOM), unlike PowerShell 5.1's Get/Set-Content
             $html = $html.Replace('href="index.html">Home', 'href="https://mumax.github.io/">Home')
             $html = $html.Replace('href="download.html"', 'href="https://mumax.github.io/download.html"')
             $html = $html.Replace('href="api.html"', 'href="index.html"')
             $html = $html.Replace('href="http://mumax.github.io/api.html"', 'href="index.html"') # examples page links to the upstream API
+            foreach ($old in $OLD_PAGES) { $html = $html.Replace("href=`"$old`"", "href=`"https://mumax.github.io/$old`"") }
             [IO.File]::WriteAllText($page.FullName, $html)
         }
     }
 
-    # Copy the website to mumax3/docs (e.g. for GitHub Pages "deploy from /docs folder"); replace it, so no stale files remain
-    Remove-Item -ErrorAction Ignore -Recurse ../docs
-    Copy-Item -Recurse $BUILDDIR ../docs
+    # Copy the website to mumax3/docs (e.g. for GitHub Pages "deploy from /docs folder").
+    # Empty it first so no stale files remain, but keep docs/.gitignore.
+    Get-ChildItem ../docs -Exclude .gitignore -ErrorAction Ignore | Remove-Item -Recurse -Force
+    New-Item -ItemType Directory -Force ../docs | Out-Null
+    Copy-Item -Recurse -Force "$BUILDDIR/*" ../docs
 
     Write-Output "Documentation built: $(Resolve-Path ../docs/index.html)"
 } finally {
