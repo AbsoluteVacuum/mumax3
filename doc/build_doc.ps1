@@ -118,7 +118,11 @@ try {
         }
     }
 
-    Write-Output "Documentation built: $(Resolve-Path $BUILDDIR/index.html)"
+    # Copy the website to mumax3/docs (e.g. for GitHub Pages "deploy from /docs folder"); replace it, so no stale files remain
+    Remove-Item -ErrorAction Ignore -Recurse ../docs
+    Copy-Item -Recurse $BUILDDIR ../docs
+
+    Write-Output "Documentation built: $(Resolve-Path ../docs/index.html)"
 } finally {
     if ($GPUS_SVG_BACKUP) { Move-Item -Force $GPUS_SVG_BACKUP static/gpus.svg }
     Pop-Location
